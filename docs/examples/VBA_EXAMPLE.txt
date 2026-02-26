@@ -1,0 +1,61 @@
+' =========================================================================================
+' Exemplo de Código VBA para enviar dados para a API do Semáforo
+' Requer referência a: "Microsoft XML, v6.0" (No editor VBA: Ferramentas -> Referências)
+' =========================================================================================
+
+Sub EnviarDadosSemaforo()
+    Dim objHTTP As Object
+    Dim strURL As String
+    Dim strJSON As String
+    Dim valorRealizado As Double
+    Dim valorMeta As Double
+    
+    ' CONFIGURAÇÃO
+    ' Ajuste o URL se a API estiver rodando em outra máquina ou porta
+    strURL = "http://localhost:8000/api/v1/data"
+    
+    ' CAPTURA DE DADOS DA PLANILHA
+    ' Exemplo: Lendo da Planilha Ativa, Células A1 e B1
+    ' Ajuste conforme sua planilha
+    valorRealizado = ActiveSheet.Range("A1").Value
+    valorMeta = ActiveSheet.Range("B1").Value
+    
+    ' VALIDAÇÃO SIMPLES
+    If valorMeta = 0 Then
+        MsgBox "A meta não pode ser zero!", vbCritical
+        Exit Sub
+    End If
+    
+    ' MONTAGEM DO JSON
+    ' Formato: {"valor_realizado": 100.50, "valor_meta": 100.00}
+    ' Nota: Replace para garantir que decimais usem ponto, não vírgula
+    strJSON = "{" & _
+              """valor_realizado"": " & Replace(CStr(valorRealizado), ",", ".") & ", " & _
+              """valor_meta"": " & Replace(CStr(valorMeta), ",", ".") & _
+              "}"
+            
+    ' ENVIO DA REQUISIÇÃO
+    Set objHTTP = CreateObject("MSXML2.XMLHTTP")
+    
+    On Error GoTo ErroAPI
+    
+    With objHTTP
+        .Open "POST", strURL, False
+        .setRequestHeader "Content-Type", "application/json"
+        .send strJSON
+        
+        ' VERIFICAÇÃO DA RESPOSTA
+        If .Status = 200 Then
+            MsgBox "Dados enviados com sucesso! Cor atualizada.", vbInformation
+        Else
+            MsgBox "Erro ao atualizar semáforo. Status: " & .Status & vbNewLine & .responseText, vbExclamation
+        End If
+    End With
+    
+    Set objHTTP = Nothing
+    Exit Sub
+
+ErroAPI:
+    MsgBox "Erro de conexão com a API: " & Err.Description, vbCritical
+    Set objHTTP = Nothing
+End Sub
